@@ -64,15 +64,15 @@ async def build_weekly_message() -> str:
     if not rows:
         lines.append("\u0417\u0430 \u043d\u0435\u0434\u0435\u043b\u044e \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u043e\u0432 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442.")
     else:
-        lines.append("<b>\u0422\u043e\u043f-3 \u043b\u0443\u0447\u0448\u0438\u0445 \u043a\u0440\u0443\u0433\u0430 \u043d\u0435\u0434\u0435\u043b\u0438</b>:")
+        lines.append("<b>\u0422\u043e\u043f-3</b>:")
         for i, r in enumerate(rows, 1):
             name = ("@" + r["username"]) if r["username"] else r["full_name"]
             lines.append("%s. <b>%s</b> \u2014 %s\n%s" % (i, r["time_display"], r["car"], name))
     if progress and delta > 0:
         name = ("@" + progress["username"]) if progress["username"] else progress["full_name"]
-        lines.append("\n<b>\u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u043d\u0435\u0434\u0435\u043b\u0438:</b> %s\n%s \u2192 %s (<b>%s</b>)" % (
+        lines.append("\n<b>\u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441:</b> %s\n%s \u2192 %s (<b>%s</b>)" % (
             name, format_time(progress["prev_best"]), format_time(progress["week_best"]), format_delta(-delta)))
-    lines.append("\n\u041f\u0438\u0448\u0438 \u043a\u0440\u0443\u0433\u0438 \u0432 @Racer_cpm2_bot")
+    lines.append("\n@Racer_cpm2_bot")
     return "\n".join(lines)
 
 async def send_weekly_digest(bot: Bot):
@@ -155,7 +155,7 @@ async def apply_whitelist(callback: CallbackQuery, bot: Bot):
     ]])
     for aid in ADMIN_IDS:
         try:
-            await bot.send_message(aid, "\u0417\u0430\u044f\u0432\u043a\u0430 \u043d\u0430 \u0434\u043e\u043f\u0443\u0441\u043a\n%s\n<code>%s</code>" % (name, uid), parse_mode="HTML", reply_markup=kb)
+            await bot.send_message(aid, "\u0417\u0430\u044f\u0432\u043a\u0430\n%s\n<code>%s</code>" % (name, uid), parse_mode="HTML", reply_markup=kb)
         except Exception as e:
             logger.error("%s", e)
     await callback.answer("\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e", show_alert=True)
@@ -166,9 +166,9 @@ async def wl_yes(callback: CallbackQuery):
         return
     uid = int(callback.data.split(":")[1])
     await whitelist_add(uid, callback.from_user.id)
-    await callback.message.edit_text("\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d %s" % uid)
+    await callback.message.edit_text("OK %s" % uid)
     try:
-        await callback.bot.send_message(uid, "\u0422\u0435\u0431\u0435 \u043e\u0442\u043a\u0440\u044b\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043f\u0438\u043b\u043e\u0442\u0430")
+        await callback.bot.send_message(uid, "\u0414\u043e\u0441\u0442\u0443\u043f \u043e\u0442\u043a\u0440\u044b\u0442")
     except Exception:
         pass
 
@@ -177,14 +177,21 @@ async def wl_no(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         return
     uid = int(callback.data.split(":")[1])
-    await callback.message.edit_text("\u041e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u043e %s" % uid)
+    await callback.message.edit_text("NO %s" % uid)
     try:
-        await callback.bot.send_message(uid, "\u0417\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430")
+        await callback.bot.send_message(uid, "\u041e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u043e")
     except Exception:
         pass
 '''
 
 def patch(src: str) -> str:
+    # 1) disable original proof handlers FIRST
+    src = src.replace(
+        "@dp.message(AddResult.waiting_for_proof, F.photo)\nasync def process_proof_photo",
+        "# disabled old photo\nasync def process_proof_photo_old", 1)
+    src = src.replace(
+        "@dp.message(AddResult.waiting_for_proof, F.video)\nasync def process_proof_video",
+        "# disabled old video\nasync def process_proof_video_old", 1)
     if "WEEKLY_HOUR" not in src:
         src = src.replace("DAILY_MINUTE = 0\n", "DAILY_MINUTE = 0\nWEEKLY_WEEKDAY = 0\nWEEKLY_HOUR = 13\nWEEKLY_MINUTE = 0\n", 1)
     m = "async def add_result(user_id, car_id, time_ms, time_display"
@@ -198,18 +205,12 @@ def patch(src: str) -> str:
         src = src.replace(
             'await message.answer("\u2705 \u0422\u0435\u0441\u0442 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d.")',
             'await message.answer("daily ok")\n\n@dp.message(Command("testweekly"))\nasync def cmd_testweekly(message: Message, bot: Bot):\n    if not is_admin(message.from_user.id):\n        return\n    await send_weekly_digest(bot)\n    await message.answer("weekly ok")', 1)
-    src = src.replace(
-        "@dp.message(AddResult.waiting_for_proof, F.photo)\nasync def process_proof_photo",
-        "# disabled old photo\nasync def process_proof_photo_old", 1)
-    src = src.replace(
-        "@dp.message(AddResult.waiting_for_proof, F.video)\nasync def process_proof_video",
-        "# disabled old video\nasync def process_proof_video_old", 1)
     if "apply_whitelist" not in src:
         src = src.replace(
             "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n",
             "    if not await is_whitelisted(message.from_user.id):\n"
             "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n"
-            "        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=\"\u0417\u0430\u044f\u0432\u043a\u0430 \u043d\u0430 \u0434\u043e\u043f\u0443\u0441\u043a\", callback_data=\"apply_whitelist\")]])\n"
+            "        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=\"\u0417\u0430\u044f\u0432\u043a\u0430\", callback_data=\"apply_whitelist\")]])\n"
             "        await message.answer(\"\u0414\u043e\u0441\u0442\u0443\u043f:\", reply_markup=kb)\n"
             "    else:\n"
             "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n",
