@@ -1,5 +1,5 @@
 """Base bot + weekly + PB + apply (compact)."""
-importimport ast, runpy, sys, tempfile, urllib.request
+import ast, runpy, sys, tempfile, urllib.request
 
 BASE = (
     "https://raw.githubusercontent.com/ed086818/race-bot/"
@@ -198,7 +198,6 @@ def patch(src: str) -> str:
         src = src.replace(
             'await message.answer("\u2705 \u0422\u0435\u0441\u0442 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d.")',
             'await message.answer("daily ok")\n\n@dp.message(Command("testweekly"))\nasync def cmd_testweekly(message: Message, bot: Bot):\n    if not is_admin(message.from_user.id):\n        return\n    await send_weekly_digest(bot)\n    await message.answer("weekly ok")', 1)
-    # Fully disable old proof handlers (decorator + function)
     src = src.replace(
         "@dp.message(AddResult.waiting_for_proof, F.photo)\nasync def process_proof_photo",
         "# disabled old photo\nasync def process_proof_photo_old", 1)
