@@ -1,23 +1,19 @@
-"""Temporary bootstrap: fetch last known-good main.py from git history."""
+"""Assemble full bot from part_*.py fragments and run."""
+from pathlib import Path
 import runpy
 import sys
 import tempfile
-from pathlib import Path
 
-import urllib.request
-
-GOOD = (
-    "https://raw.githubusercontent.com/ed086818/race-bot/"
-    "9b86384e02e4aa05b88030aea2bbb3325e3d124a/main.py"
-)
+HERE = Path(__file__).resolve().parent
 
 def main():
-    print("Loading known-good main.py from commit 9b86384…", flush=True)
-    data = urllib.request.urlopen(GOOD, timeout=60).read()
-    with tempfile.NamedTemporaryFile("wb", suffix=".py", delete=False) as f:
-        f.write(data)
+    parts = sorted(HERE.glob("part_*.py"), key=lambda p: p.name)
+    if not parts:
+        raise SystemExit("No part_*.py found")
+    code = "".join(p.read_text(encoding="utf-8") for p in parts)
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
+        f.write(code)
         path = f.name
-    # Execute as __main__
     sys.argv[0] = path
     runpy.run_path(path, run_name="__main__")
 
