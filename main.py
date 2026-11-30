@@ -1,16 +1,19 @@
-"""Assemble full main from full_part_*.py and run."""
-from pathlib import Path
-import runpy, sys, tempfile
-HERE = Path(__file__).resolve().parent
+"""Restore working bootstrap from 0ebeb9cf."""
+import runpy, sys, tempfile, urllib.request
+
+GOOD = (
+    "https://raw.githubusercontent.com/ed086818/race-bot/"
+    "0ebeb9cf9f4b20ae8eb8664dbb7c270eba473234/main.py"
+)
+
 def main():
-    parts = sorted(HERE.glob("full_part_*.py"), key=lambda p: p.name)
-    if not parts:
-        raise SystemExit("no parts")
-    code = "".join(p.read_text(encoding="utf-8") for p in parts)
-    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
-        f.write(code)
+    print("Loading working bootstrap…", flush=True)
+    data = urllib.request.urlopen(GOOD, timeout=60).read()
+    with tempfile.NamedTemporaryFile("wb", suffix=".py", delete=False) as f:
+        f.write(data)
         path = f.name
     sys.argv[0] = path
     runpy.run_path(path, run_name="__main__")
+
 if __name__ == "__main__":
     main()
