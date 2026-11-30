@@ -1,5 +1,5 @@
 """Base bot + weekly + PB + apply (compact)."""
-import ast, runpy, sys, tempfile, urllib.request
+importimport ast, runpy, sys, tempfile, urllib.request
 
 BASE = (
     "https://raw.githubusercontent.com/ed086818/race-bot/"
@@ -60,20 +60,19 @@ async def get_weekly_biggest_progress(season=None):
 async def build_weekly_message() -> str:
     rows = sorted(await get_weekly_pilot_bests(SEASON_CURRENT), key=lambda r: r["time_ms"])[:3]
     progress, delta = await get_weekly_biggest_progress(SEASON_CURRENT)
-    lines = ["<b>Itogi nedeli / " + TRACK + "</b>", "<i>" + SEASON_LABELS[SEASON_CURRENT] + "</i>\n"]
-    lines[0] = "\U0001F4C5 <b>\u0418\u0442\u043e\u0433\u0438 \u043d\u0435\u0434\u0435\u043b\u0438 \u2014 " + TRACK + "</b>"
+    lines = ["\U0001F4C5 <b>\u0418\u0442\u043e\u0433\u0438 \u043d\u0435\u0434\u0435\u043b\u0438 \u2014 " + TRACK + "</b>", "<i>" + SEASON_LABELS[SEASON_CURRENT] + "</i>\n"]
     if not rows:
-        lines.append("Za nedelyu net rezultatov.")
+        lines.append("\u0417\u0430 \u043d\u0435\u0434\u0435\u043b\u044e \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u043e\u0432 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442.")
     else:
-        lines.append("<b>Top-3:</b>")
+        lines.append("<b>\u0422\u043e\u043f-3 \u043b\u0443\u0447\u0448\u0438\u0445 \u043a\u0440\u0443\u0433\u0430 \u043d\u0435\u0434\u0435\u043b\u0438</b>:")
         for i, r in enumerate(rows, 1):
             name = ("@" + r["username"]) if r["username"] else r["full_name"]
             lines.append("%s. <b>%s</b> \u2014 %s\n%s" % (i, r["time_display"], r["car"], name))
     if progress and delta > 0:
         name = ("@" + progress["username"]) if progress["username"] else progress["full_name"]
-        lines.append("\n<b>Progress:</b> %s\n%s \u2192 %s (<b>%s</b>)" % (
+        lines.append("\n<b>\u041f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u043d\u0435\u0434\u0435\u043b\u0438:</b> %s\n%s \u2192 %s (<b>%s</b>)" % (
             name, format_time(progress["prev_best"]), format_time(progress["week_best"]), format_delta(-delta)))
-    lines.append("\n@Racer_cpm2_bot")
+    lines.append("\n\u041f\u0438\u0448\u0438 \u043a\u0440\u0443\u0433\u0438 \u0432 @Racer_cpm2_bot")
     return "\n".join(lines)
 
 async def send_weekly_digest(bot: Bot):
@@ -104,23 +103,23 @@ async def finalize_result(message: Message, state: FSMContext, proof_file_id: st
     facts = await build_result_facts(data["time_ms"])
     extra = []
     if prev_pb is None:
-        extra.append("Pervyj rezultat v sezone!")
+        extra.append("\u041f\u0435\u0440\u0432\u044b\u0439 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442 \u0432 \u0441\u0435\u0437\u043e\u043d\u0435!")
     elif data["time_ms"] < prev_pb:
-        extra.append("<b>Lichnyj rekord!</b> %s" % format_delta(data["time_ms"] - prev_pb))
+        extra.append("<b>\u041b\u0438\u0447\u043d\u044b\u0439 \u0440\u0435\u043a\u043e\u0440\u0434!</b> %s" % format_delta(data["time_ms"] - prev_pb))
     is_car = prev_car is None or data["time_ms"] < prev_car["time_ms"]
     if is_car:
-        extra.append("<b>Rekord mashiny</b> %s" % data["car_name"])
+        extra.append("<b>\u0420\u0435\u043a\u043e\u0440\u0434 \u043c\u0430\u0448\u0438\u043d\u044b</b> %s" % data["car_name"])
     extra_txt = ("\n" + "\n".join(extra)) if extra else ""
     await message.answer(
-        "OK\n<b>%s</b>\n%s\n%s\n%s%s%s" % (
+        "\u2705 \u0421\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e!\n\U0001F3CE <b>%s</b>\n\u23F1 %s\n\U0001F4C2 %s\n\U0001F4CE %s%s%s" % (
             data["car_name"], data["time_display"], SEASON_LABELS[SEASON_CURRENT], proof_type, extra_txt, facts),
         parse_mode="HTML", reply_markup=get_main_keyboard())
     if is_car:
         name = ("@" + message.from_user.username) if message.from_user.username else message.from_user.full_name
-        prev_txt = (" (was %s)" % prev_car["time_display"]) if prev_car else ""
+        prev_txt = (" (\u0431\u044b\u043b\u043e %s)" % prev_car["time_display"]) if prev_car else ""
         try:
             await bot.send_message(DAILY_CHAT_ID,
-                "<b>Novyj rekord mashiny</b>\n%s\n<b>%s</b>%s\n%s" % (
+                "\U0001F3C6 <b>\u041d\u043e\u0432\u044b\u0439 \u0440\u0435\u043a\u043e\u0440\u0434 \u043c\u0430\u0448\u0438\u043d\u044b!</b>\n\U0001F3CE %s\n\u23F1 <b>%s</b>%s\n\U0001F464 %s" % (
                     data["car_name"], data["time_display"], prev_txt, name),
                 parse_mode="HTML", message_thread_id=DAILY_THREAD_ID)
         except Exception as e:
@@ -128,7 +127,7 @@ async def finalize_result(message: Message, state: FSMContext, proof_file_id: st
         if prev_car and prev_car["telegram_id"] != user_id:
             try:
                 await bot.send_message(prev_car["telegram_id"],
-                    "Tvoj rekord na <b>%s</b> pobit!\nBylo: <b>%s</b>\nStalo: <b>%s</b> (%s)\nPilot: %s" % (
+                    "\u26A1 \u0422\u0432\u043e\u0439 \u0440\u0435\u043a\u043e\u0440\u0434 \u043d\u0430 <b>%s</b> \u043f\u043e\u0431\u0438\u0442!\n\u0411\u044b\u043b\u043e: <b>%s</b>\n\u0421\u0442\u0430\u043b\u043e: <b>%s</b> (%s)\n\u041f\u0438\u043b\u043e\u0442: %s" % (
                         data["car_name"], prev_car["time_display"], data["time_display"],
                         format_delta(data["time_ms"] - prev_car["time_ms"]), name),
                     parse_mode="HTML")
@@ -137,29 +136,29 @@ async def finalize_result(message: Message, state: FSMContext, proof_file_id: st
 
 @dp.message(AddResult.waiting_for_proof, F.photo)
 async def process_proof_photo_v2(message: Message, state: FSMContext, bot: Bot):
-    await finalize_result(message, state, message.photo[-1].file_id, "foto", bot)
+    await finalize_result(message, state, message.photo[-1].file_id, "\u0444\u043e\u0442\u043e", bot)
 
 @dp.message(AddResult.waiting_for_proof, F.video)
 async def process_proof_video_v2(message: Message, state: FSMContext, bot: Bot):
-    await finalize_result(message, state, message.video.file_id, "video", bot)
+    await finalize_result(message, state, message.video.file_id, "\u0432\u0438\u0434\u0435\u043e", bot)
 
 @dp.callback_query(F.data == "apply_whitelist")
 async def apply_whitelist(callback: CallbackQuery, bot: Bot):
     uid = callback.from_user.id
     if await is_whitelisted(uid):
-        await callback.answer("Uzhe v spiske", show_alert=True)
+        await callback.answer("\u0423\u0436\u0435 \u0432 \u0441\u043f\u0438\u0441\u043a\u0435", show_alert=True)
         return
     name = ("@" + callback.from_user.username) if callback.from_user.username else callback.from_user.full_name
     kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="OK", callback_data="wl_yes:%s" % uid),
-        InlineKeyboardButton(text="NO", callback_data="wl_no:%s" % uid),
+        InlineKeyboardButton(text="\u041f\u0440\u0438\u043d\u044f\u0442\u044c", callback_data="wl_yes:%s" % uid),
+        InlineKeyboardButton(text="\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c", callback_data="wl_no:%s" % uid),
     ]])
     for aid in ADMIN_IDS:
         try:
-            await bot.send_message(aid, "Zayavka\n%s\n<code>%s</code>" % (name, uid), parse_mode="HTML", reply_markup=kb)
+            await bot.send_message(aid, "\u0417\u0430\u044f\u0432\u043a\u0430 \u043d\u0430 \u0434\u043e\u043f\u0443\u0441\u043a\n%s\n<code>%s</code>" % (name, uid), parse_mode="HTML", reply_markup=kb)
         except Exception as e:
             logger.error("%s", e)
-    await callback.answer("Otpravleno", show_alert=True)
+    await callback.answer("\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e", show_alert=True)
 
 @dp.callback_query(F.data.startswith("wl_yes:"))
 async def wl_yes(callback: CallbackQuery):
@@ -167,9 +166,9 @@ async def wl_yes(callback: CallbackQuery):
         return
     uid = int(callback.data.split(":")[1])
     await whitelist_add(uid, callback.from_user.id)
-    await callback.message.edit_text("Added %s" % uid)
+    await callback.message.edit_text("\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d %s" % uid)
     try:
-        await callback.bot.send_message(uid, "Dostup otkryt")
+        await callback.bot.send_message(uid, "\u0422\u0435\u0431\u0435 \u043e\u0442\u043a\u0440\u044b\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043f\u0438\u043b\u043e\u0442\u0430")
     except Exception:
         pass
 
@@ -178,9 +177,9 @@ async def wl_no(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         return
     uid = int(callback.data.split(":")[1])
-    await callback.message.edit_text("Denied %s" % uid)
+    await callback.message.edit_text("\u041e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u043e %s" % uid)
     try:
-        await callback.bot.send_message(uid, "Zayavka otklonena")
+        await callback.bot.send_message(uid, "\u0417\u0430\u044f\u0432\u043a\u0430 \u043e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u0430")
     except Exception:
         pass
 '''
@@ -199,27 +198,20 @@ def patch(src: str) -> str:
         src = src.replace(
             'await message.answer("\u2705 \u0422\u0435\u0441\u0442 \u043e\u0442\u043f\u0440\u0430\u0432\u043b\u0435\u043d.")',
             'await message.answer("daily ok")\n\n@dp.message(Command("testweekly"))\nasync def cmd_testweekly(message: Message, bot: Bot):\n    if not is_admin(message.from_user.id):\n        return\n    await send_weekly_digest(bot)\n    await message.answer("weekly ok")', 1)
-    # disable old photo/video handlers by renaming
+    # Fully disable old proof handlers (decorator + function)
     src = src.replace(
-        "async def process_proof_photo(message: Message, state: FSMContext):",
-        "async def process_proof_photo_old(message: Message, state: FSMContext):", 1)
+        "@dp.message(AddResult.waiting_for_proof, F.photo)\nasync def process_proof_photo",
+        "# disabled old photo\nasync def process_proof_photo_old", 1)
     src = src.replace(
-        "async def process_proof_video(message: Message, state: FSMContext):",
-        "async def process_proof_video_old(message: Message, state: FSMContext):", 1)
-    # start apply button
-    old = (
-        "    if is_admin(message.from_user.id):\n"
-        "        text += \"\\n\\n\U0001F527 \u0410\u0434\u043c\u0438\u043d: /editcar /delcar /delresult /testdaily /allow /deny /allows\"\n"
-        "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
-    )
-    # simpler match
+        "@dp.message(AddResult.waiting_for_proof, F.video)\nasync def process_proof_video",
+        "# disabled old video\nasync def process_proof_video_old", 1)
     if "apply_whitelist" not in src:
         src = src.replace(
             "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n",
             "    if not await is_whitelisted(message.from_user.id):\n"
             "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n"
-            "        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=\"Zayavka\", callback_data=\"apply_whitelist\")]])\n"
-            "        await message.answer(\"Dostup:\", reply_markup=kb)\n"
+            "        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=\"\u0417\u0430\u044f\u0432\u043a\u0430 \u043d\u0430 \u0434\u043e\u043f\u0443\u0441\u043a\", callback_data=\"apply_whitelist\")]])\n"
+            "        await message.answer(\"\u0414\u043e\u0441\u0442\u0443\u043f:\", reply_markup=kb)\n"
             "    else:\n"
             "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n",
             1,
