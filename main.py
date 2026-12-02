@@ -1,4 +1,4 @@
-"""Load PB/weekly bootstrap and add ASCII car chart."""
+"""Load PB/weekly bootstrap, chart, and fix whitelist apply on /start."""
 import ast, runpy, sys, tempfile, urllib.request
 
 BASE_BOOT = (
@@ -6,7 +6,7 @@ BASE_BOOT = (
     "0ebeb9cf9f4b20ae8eb8664dbb7c270eba473234/main.py"
 )
 
-CHART = r'''
+CHART = r"""
 async def get_car_results_chrono(car_id, season=None, limit=15):
     if season is None:
         season = SEASON_CURRENT
@@ -67,11 +67,10 @@ async def close_menu_chart(callback: CallbackQuery):
     except Exception:
         pass
     await callback.answer()
-'''
+"""
 
 def inject_chart(src: str) -> str:
     if "build_ascii_time_chart" not in src:
-        # inject before add_result if not present, else before final main
         marker = "async def add_result(user_id, car_id, time_ms, time_display"
         if marker in src:
             src = src.replace(marker, CHART + "\n" + marker, 1)
@@ -92,13 +91,52 @@ def inject_chart(src: str) -> str:
             src = src.replace(needle, insert, 1)
     return src
 
+
+def inject_start_apply(src: str) -> str:
+    """Ensure /start shows apply button for non-whitelisted users."""
+    if "async def cmd_start" in src:
+        start_chunk = src.split("async def cmd_start")[1].split("async def ")[0]
+        if "apply_whitelist" in start_chunk:
+            return src
+
+    candidates = [
+        (
+            "    if is_admin(message.from_user.id):\n"
+            "        text += \"\\n\\n🔧 Админ: /editcar /delcar /delresult /testdaily /allow /deny /allows\"\n"
+            "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
+        ),
+        (
+            "    if is_admin(message.from_user.id):\n"
+            "        text += \"\\n\\n🔧 Админ: /editcar /delcar /delresult /testdaily /testweekly /allow /deny /allows\"\n"
+            "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
+        ),
+    ]
+    replacement = (
+        "    if is_admin(message.from_user.id):\n"
+        "        text += \"\\n\\n🔧 Админ: /editcar /delcar /delresult /testdaily /testweekly /allow /deny /allows\"\n"
+        "    if not await is_whitelisted(message.from_user.id):\n"
+        "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n"
+        "        kb = InlineKeyboardMarkup(inline_keyboard=[\n"
+        "            [InlineKeyboardButton(text=\"📝 Заявка на допуск\", callback_data=\"apply_whitelist\")],\n"
+        "        ])\n"
+        "        await message.answer(\n"
+        "            \"Чтобы добавлять результаты, отправь заявку админу:\",\n"
+        "            reply_markup=kb,\n"
+        "        )\n"
+        "    else:\n"
+        "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
+    )
+    for old in candidates:
+        if old in src:
+            return src.replace(old, replacement, 1)
+    return src
+
+
 def main():
-    print("Loading bootstrap + chart…", flush=True)
-    # Load intermediate bootstrap source and exec its patch, then chart
+    print("Loading bootstrap + chart + start apply…", flush=True)
     boot = urllib.request.urlopen(BASE_BOOT, timeout=60).read().decode("utf-8")
-    # Extract and run its apply/patch pipeline by executing it as module without main
     ns = {}
-    code = boot.replace('if __name__ == "__main__":\n    main()\n', '')
+    code = boot.replace('if __name__ == "__main__":\n    main()\n', "")
     exec(compile(code, "boot.py", "exec"), ns)
     base_url = ns.get("BASE") or (
         "https://raw.githubusercontent.com/ed086818/race-bot/"
@@ -110,12 +148,16 @@ def main():
     elif "apply_patches" in ns:
         data = ns["apply_patches"](data)
     data = inject_chart(data)
+    data = inject_start_apply(data)
+    if 'callback_data="apply_whitelist"' not in data:
+        print("WARNING: apply button not injected", flush=True)
     ast.parse(data)
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
         f.write(data)
         path = f.name
     sys.argv[0] = path
     runpy.run_path(path, run_name="__main__")
+
 
 if __name__ == "__main__":
     main()
