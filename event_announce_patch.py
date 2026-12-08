@@ -33,7 +33,7 @@ def build_event_start_text(ev) -> str:
     ends = ev["ends_at"].astimezone(EVENT_TZ).strftime("%d.%m %H:%M")
     return (
         f"🏁 <b>ОФИЦИАЛЬНЫЙ СТАРТ</b>\n"
-        f"@all · <b>{ev['title']}</b>\n\n"
+        f"@всех · <b>{ev['title']}</b>\n\n"
         f"Объявляю старт ивента на <b>самый быстрый круг Нюрбургринга</b>.\n\n"
         f"🏎 <b>Автомобиль:</b> Honda Civic EK9 — только сток\n"
         f"⏱ <b>Длительность:</b> {starts} → {ends} МСК (5 дней)\n\n"
@@ -83,7 +83,7 @@ def build_event_daily_text(ev, rows, day_n: int, remaining: str) -> str:
 def build_event_finish_text(ev, rows) -> str:
     lines = [
         f"⏹ <b>ИВЕНТ ЗАВЕРШЁН</b>",
-        f"@all · <b>{ev['title']}</b>",
+        f"@всех · <b>{ev['title']}</b>",
         "",
         "Пять дней позади. Зелёный ад сказал своё слово.",
         "",
