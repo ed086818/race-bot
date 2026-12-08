@@ -7,7 +7,11 @@ PURE = (
 )
 EVENT = (
     "https://raw.githubusercontent.com/ed086818/race-bot/"
-    "main/event_inject.py"
+    "c14475ab93361bca845f5782404b9a1c351b690f/event_inject.py"
+)
+ANNOUNCE_PATCH = (
+    "https://raw.githubusercontent.com/ed086818/race-bot/"
+    "main/event_announce_patch.py"
 )
 
 CHART = r"""
@@ -144,6 +148,10 @@ def main():
     data = inject_start_apply(data)
     print("Loading event inject…", flush=True)
     event_code = urllib.request.urlopen(EVENT, timeout=60).read().decode("utf-8")
+    try:
+        event_code += "\n" + urllib.request.urlopen(ANNOUNCE_PATCH, timeout=30).read().decode("utf-8")
+    except Exception as _e:
+        print("announce patch skip:", _e, flush=True)
     data = inject_event(data, event_code)
     if "ensure_event_tables" not in data:
         print("WARNING: event not injected", flush=True)
