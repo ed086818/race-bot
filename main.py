@@ -65,23 +65,24 @@ async def show_car_chart(callback: CallbackQuery):
 """
 
 def inject_start_apply(src: str) -> str:
-    if 'callback_data="apply_whitelist"' in src or "callback_data='apply_whitelist'" in src:
-        return src
-    candidates = [
-        (
-            "    if not await is_whitelisted(message.from_user.id):\n"
-            "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n"
-            "    else:\n"
-            "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
-        ),
-        (
-            "    if not await is_whitelisted(message.from_user.id):\n"
-            "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n"
-            "        return\n"
-            "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
-        ),
-    ]
+    """Ensure /start shows apply button for non-whitelisted users."""
+    if "async def cmd_start" in src:
+        start_chunk = src.split("async def cmd_start")[1].split("async def ")[0]
+        if "apply_whitelist" in start_chunk:
+            return src
+    c1 = (
+        "    if is_admin(message.from_user.id):\n"
+        "        text += \"\\n\\n🔧 Админ: /editcar /delcar /delresult /testdaily /allow /deny /allows\"\n"
+        "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
+    )
+    c2 = (
+        "    if is_admin(message.from_user.id):\n"
+        "        text += \"\\n\\n🔧 Админ: /editcar /delcar /delresult /testdaily /testweekly /allow /deny /allows\"\n"
+        "    await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
+    )
     replacement = (
+        "    if is_admin(message.from_user.id):\n"
+        "        text += \"\\n\\n🔧 Админ: /editcar /delcar /delresult /testdaily /testweekly /allow /deny /allows\"\n"
         "    if not await is_whitelisted(message.from_user.id):\n"
         "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())\n"
         "        kb = InlineKeyboardMarkup(inline_keyboard=[\n"
@@ -94,7 +95,7 @@ def inject_start_apply(src: str) -> str:
         "    else:\n"
         "        await message.answer(text, parse_mode=\"HTML\", reply_markup=get_main_keyboard())"
     )
-    for old in candidates:
+    for old in (c1, c2):
         if old in src:
             return src.replace(old, replacement, 1)
     return src
@@ -141,6 +142,8 @@ def main():
         print("WARNING: event not injected", flush=True)
     if "🏁 Ивент" not in data:
         print("WARNING: event button missing", flush=True)
+    if "apply_whitelist" not in data:
+        print("WARNING: apply button missing", flush=True)
     ast.parse(data)
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
         f.write(data)
