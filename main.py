@@ -120,7 +120,7 @@ def inject_event(src: str, event_code: str) -> str:
         '[KeyboardButton(text="📋 Мои результаты"), KeyboardButton(text="📊 Статистика")],\n'
         '            [KeyboardButton(text="🏁 Ивент")],'
     )
-    if old_kb in src and "🏁 Ивент" not in src:
+    if old_kb in src and 'KeyboardButton(text="🏁 Ивент")' not in src:
         src = src.replace(old_kb, new_kb, 1)
     needle = 'logger.info("PostgreSQL база инициализирована")'
     if needle in src and "await ensure_event_tables()" not in src:
